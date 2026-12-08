@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regex · Pattern Matching for Analysts</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:       #f5f0eb;
+    --surface:  #ffffff;
+    --surface2: #fdf6f0;
+    --surface3: #faeee4;
+    --border:   #e8d5c4;
+    --border2:  #d4b89e;
+    --text:     #1f1008;
+    --muted:    #7a5a46;
+    --rust:     #9b3d14;
+    --rust2:    #c4511c;
+    --rust-lt:  #f0e4da;
+    --amber:    #c4511c;
+    --amber2:   #e8814a;
+    --coral:    #dc2626;
+    --green:    #15803d;
+    --teal:     #0e7490;
+    --blue:     #1d4ed8;
+    --purple:   #7c3aed;
+    --slate:    #57534e;
+    --radius:   12px;
+    --mono: 'Roboto Mono', 'Fira Code', monospace;
+    --sans: 'Outfit', system-ui, sans-serif;
+    --cyan:        #9b3d14;
+    --surface-code:#fdf6f0;
+    --green2:      #15803d;
+    --gold:        #c4511c;
+    --gold2:       #e8814a;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 15px; line-height: 1.75;
+    max-width: 880px; margin: 0 auto; padding: 24px 20px 60px;
+  }
+
+  #progressBar {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+    background: linear-gradient(90deg, var(--rust), var(--amber2), var(--rust2));
+    z-index: 1000; transition: width .1s linear;
+    box-shadow: 0 0 10px rgba(155,61,20,.2);
+  }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #8b3a1a 0%, #a04020 50%, #7a3010 100%);
+    border: 1px solid var(--border2); border-radius: 18px;
+    padding: 40px 36px 32px; margin-bottom: 32px;
+  }
+  .hero::before {
+    content: ''; position: absolute; top: -80px; right: -80px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(220,100,30,.12) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: rgba(255,235,210,.95);
+    background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 20px; padding: 4px 12px; margin-bottom: 14px;
+  }
+  .hero h1 { font-size: 30px; font-weight: 800; line-height: 1.2; margin-bottom: 10px; color: #fff; }
+  .hero h1 span {
+    background: linear-gradient(135deg, #fff, rgba(255,220,180,.9));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .hero-sub { color: rgba(255,235,210,.85); font-size: 14.5px; max-width: 620px; margin-bottom: 20px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chip { font-size: 11.5px; font-weight: 600; padding: 4px 12px; border-radius: 20px; border: 1px solid; }
+  .chip-c { color: var(--cyan);   border-color: rgba(155,61,20,.3);  background: rgba(155,61,20,.07); }
+  .chip-a { color: var(--amber);  border-color: rgba(196,81,28,.3);  background: rgba(196,81,28,.07); }
+  .chip-b { color: var(--blue);   border-color: rgba(29,78,216,.3);  background: rgba(29,78,216,.07); }
+  .chip-g { color: var(--green);  border-color: rgba(21,128,61,.3);  background: rgba(21,128,61,.07); }
+  .chip-p { color: var(--purple); border-color: rgba(124,58,237,.3); background: rgba(124,58,237,.07);}
+  .hero .chip-c { color: rgba(255,235,210,.9); border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.12); }
+  .hero .chip-a { color: rgba(255,235,210,.9); border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.12); }
+  .hero .chip-b { color: rgba(200,220,255,.95); border-color: rgba(200,220,255,.35); background: rgba(255,255,255,.12); }
+  .hero .chip-g { color: rgba(180,255,200,.9); border-color: rgba(180,255,200,.35);  background: rgba(255,255,255,.12); }
+  .hero .chip-p { color: rgba(220,200,255,.95); border-color: rgba(220,200,255,.35); background: rgba(255,255,255,.12); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 7px; }
+  .toc a {
+    font-size: 11.5px; font-weight: 600; padding: 4px 10px;
+    border-radius: 16px; background: rgba(155,61,20,.05);
+    color: var(--cyan); text-decoration: none; border: 1px solid rgba(155,61,20,.25);
+    transition: background .15s;
+  }
+  .toc a:hover { background: rgba(155,61,20,.1); }
+
+  .section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 30px 30px 26px;
+    margin-bottom: 24px; position: relative; overflow: hidden;
+  }
+  .section::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, var(--rust), var(--amber2), transparent);
+    border-radius: 3px 0 0 3px;
+  }
+  .sec-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 22px; }
+  .sec-num {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    color: var(--rust); background: rgba(155,61,20,.1);
+    border: 1px solid rgba(155,61,20,.25);
+    border-radius: 6px; padding: 3px 9px; white-space: nowrap; margin-top: 3px;
+  }
+  .sec-title { font-size: 18px; font-weight: 800; line-height: 1.25; }
+  .sec-title .hl { color: var(--cyan); }
+  .sec-quote {
+    font-size: 14.5px; font-style: italic; color: var(--muted);
+    border-left: 2px solid var(--cyan); padding-left: 14px; margin-bottom: 18px;
+  }
+
+  h3 { font-size: 11px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 1.5px; margin: 22px 0 10px; }
+  p  { color: var(--text); margin-bottom: 12px; }
+  strong { color: var(--rust); font-weight: 700; }
+  em { color: var(--cyan); font-style: normal; font-weight: 600; }
+  ul, ol { padding-left: 20px; margin-bottom: 12px; }
+  li { margin-bottom: 5px; }
+
+  pre {
+    background: #fdf6f0; border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; font-family: var(--mono); font-size: 13px;
+    line-height: 1.65; overflow-x: auto; margin: 12px 0;
+  }
+  code { font-family: var(--mono); font-size: .9em; }
+  .kw  { color: #1d4ed8; }
+  .fn  { color: var(--cyan); }
+  .str { color: var(--green); }
+  .num { color: var(--amber); }
+  .cmt { color: #7a5a46; font-style: italic; }
+  .cls { color: var(--amber2); }
+
+  .out {
+    background: #f0f7f2; border: 1px solid rgba(21,128,61,.25); border-radius: 8px;
+    padding: 11px 16px; font-family: var(--mono); font-size: 12.5px;
+    color: var(--green); margin: 4px 0 14px;
+  }
+  .out-lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
+
+  .callout { border-radius: 10px; padding: 14px 16px; margin: 14px 0; display: flex; gap: 12px; align-items: flex-start; }
+  .callout-icon { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+  .callout-body { flex: 1; }
+  .callout-body b { display: block; font-size: 13px; color: var(--amber2); margin-bottom: 4px; }
+  .callout-body p { margin: 0; font-size: 13.5px; }
+  .c-cyan   { background: rgba(155,61,20,.06);  border-left: 3px solid var(--cyan); }
+  .c-amber  { background: rgba(196,81,28,.06);  border-left: 3px solid var(--amber); }
+  .c-red    { background: rgba(220,38,38,.06);  border-left: 3px solid var(--coral); }
+  .c-green  { background: rgba(21,128,61,.06);  border-left: 3px solid var(--green); }
+  .c-purple { background: rgba(124,58,237,.06); border-left: 3px solid var(--purple);}
+  .c-blue   { background: rgba(29,78,216,.06);  border-left: 3px solid var(--blue); }
+
+  .diagram {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin: 16px 0; text-align: center;
+  }
+  .diagram figcaption { font-size: 12px; color: var(--muted); margin-top: 12px; font-style: italic; }
+
+  .demo {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 22px; margin: 16px 0;
+  }
+  .demo-hd {
+    font-size: 11.5px; font-weight: 700; color: var(--cyan);
+    text-transform: uppercase; letter-spacing: 1.2px;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 7px;
+  }
+  .demo-hd::before { content: '⚡'; font-size: 14px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 15px; border-radius: 8px; font-family: var(--sans);
+    font-size: 13px; font-weight: 700; cursor: pointer; border: none;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn:hover { opacity: .85; transform: translateY(-1px); }
+  .btn-c  { background: var(--rust);   color: #fff; }
+  .btn-a  { background: var(--amber);  color: #fff; }
+  .btn-b  { background: var(--blue);   color: #fff; }
+  .btn-g  { background: var(--green);  color: #fff; }
+  .btn-p  { background: var(--purple); color: #fff; }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
+  .demo-out {
+    background: #fdf6f0; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 15px; font-family: var(--mono); font-size: 12.5px;
+    min-height: 40px; color: var(--cyan); white-space: pre-wrap; margin-top: 10px;
+  }
+
+  .tbl { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+  .tbl th {
+    background: var(--surface3); padding: 10px 14px; text-align: left;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .8px; color: var(--muted); border-bottom: 2px solid var(--border2);
+  }
+  .tbl td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: rgba(155,61,20,.04); }
+  .tbl code { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
+
+  .story {
+    background: linear-gradient(135deg, var(--surface2), var(--surface3));
+    border: 1px solid rgba(155,61,20,.25); border-radius: 12px; padding: 22px 24px; margin-bottom: 20px;
+  }
+  .story-label { font-size: 11px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 14px 0; }
+  .steps li {
+    counter-increment: step; display: flex; gap: 14px; align-items: flex-start;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .steps li:last-child { border-bottom: none; }
+  .steps li::before {
+    content: counter(step); flex-shrink: 0; width: 26px; height: 26px;
+    background: var(--rust); color: #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; margin-top: 2px;
+  }
+  .step-body { flex: 1; }
+  .step-body b { display: block; font-size: 14px; color: var(--rust); margin-bottom: 3px; }
+  .step-body p { margin: 0; font-size: 13.5px; }
+
+  .s-row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .s-row:last-child { border-bottom: none; }
+  .s-q { flex: 0 0 230px; font-size: 13px; color: var(--muted); }
+  .s-code { flex: 1; font-family: var(--mono); font-size: 12px; color: var(--rust); background: var(--surface2); border-radius: 5px; padding: 4px 9px; }
+
+  .q-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; }
+  .q-text { font-weight: 700; margin-bottom: 12px; font-size: 14.5px; }
+  .q-opt {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 7px; cursor: pointer;
+    margin-bottom: 6px; border: 1px solid transparent;
+    transition: all .15s; font-size: 13.5px;
+  }
+  .q-opt:hover { background: rgba(155,61,20,.06); border-color: rgba(155,61,20,.25); }
+  .q-opt input { accent-color: var(--cyan); }
+  .q-opt.correct { background: rgba(21,128,61,.1);  border-color: var(--green); }
+  .q-opt.wrong   { background: rgba(220,38,38,.08); border-color: var(--coral); }
+  .q-fb { font-size: 13px; padding: 10px 12px; border-radius: 7px; margin-top: 10px; display: none; }
+  .q-fb.show { display: block; }
+  .q-fb.ok  { background: rgba(21,128,61,.1);  color: var(--green); }
+  .q-fb.err { background: rgba(220,38,38,.08); color: var(--coral); }
+
+
+  .out { white-space: pre-wrap; }
+  .hero .toc a { color: rgba(255,235,210,.95); background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
+  .hero .toc a:hover { background: rgba(255,255,255,.2); }
+  .hero code { color: #fff; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h4 { font-size: 13px; color: var(--rust); margin-bottom: 6px; }
+  .card p { font-size: 13.5px; margin: 0; }
+  .demo input[type=text], .demo select { font-family: var(--mono); font-size: 13px; padding: 7px 10px;
+    border: 1px solid var(--border2); border-radius: 7px; background: #fff; color: var(--text); }
+  .demo input[type=range] { accent-color: var(--rust); width: 100%; }
+  mark { background: rgba(196,81,28,.22); color: var(--text); border-radius: 3px; padding: 0 1px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } .s-row { flex-direction: column; } .s-q { flex: none; } }
+</style>
+</head>
+<body>
+<div id="progressBar"></div>
+
+<div class="hero">
+  <div class="hero-eyebrow">🔎 Regular Expressions</div>
+  <h1>Regex: <span>Messy Text to Clean Table</span></h1>
+  <p class="hero-sub">You'll spend more of your analyst life cleaning text than running models. Today we learned the pattern language that pulls emails, phones and codes out of messy strings, over a whole column, in one line.</p>
+  <div class="chip-row"><span class="chip chip-c">Character Classes</span><span class="chip chip-a">Quantifiers &amp; Groups</span><span class="chip chip-g">re Module</span><span class="chip chip-b">.str + Regex</span><span class="chip chip-p">Named Groups</span></div>
+  <div class="toc"><a href="#s1">01 Why Regex</a><a href="#s2">02 Character Classes</a><a href="#s3">03 Quantifiers &amp; Groups</a><a href="#s4">04 The re Module</a><a href="#s5">05 pandas .str</a><a href="#s6">06 Named Groups</a><a href="#quiz">07 Quiz</a></div>
+</div>
+
+<div class="story">
+  <div class="story-label">🔦 The Messy Export</div>
+  <p>A contacts export lands in your inbox. One column. Name, phone, email and address all jammed into each cell, with phones written <code>615-555-7164</code> on one row and <code>560.555.5153</code> on another.</p>
+  <p>A non-analyst copies cells by hand for an afternoon. You write <strong>one regex</strong> and get a clean <code>name · phone · email · pincode</code> table in a second. Next month's file? Same line, rerun.</p>
+  <p>Every regex task is one of three jobs: <strong>EXTRACT</strong> a field, <strong>VALIDATE</strong> a format, or <strong>MASK</strong> PII before sharing. Keep those three words in mind.</p>
+</div>
+
+
+<div class="section" id="s1">
+  <div class="sec-header"><span class="sec-num">01</span><div><div class="sec-title">Why <span class="hl">Regex</span>?</div></div></div>
+  <p class="sec-quote">"A regular expression is a small pattern-matching language. You describe the shape of what you're looking for, and regex finds every piece of text that matches."</p>
+  <p>Checking "is this a valid email?" by hand is a page of if/else. With regex it's one line:</p>
+<pre><code><span class="kw">import</span> re
+
+pattern = <span class="str">r"^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$"</span>
+<span class="fn">print</span>(<span class="fn">bool</span>(re.<span class="fn">search</span>(pattern, <span class="str">"nikhil.sanghi@scaler-academy.co.in"</span>)))
+<span class="fn">print</span>(<span class="fn">bool</span>(re.<span class="fn">search</span>(pattern, <span class="str">"abcd@gmail"</span>)))</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>True
+False</div>
+  <p>You'll be able to read that pattern by the end of this page. Here's the dataset we used all lecture:</p>
+<pre><code><span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+contacts = pd.<span class="cls">DataFrame</span>({<span class="str">"raw"</span>: [
+    <span class="str">"Dave Martin, 615-555-7164, davemartin@bogusemail.com, 173 Main St Springfield RI 55924"</span>,
+    <span class="str">"Charles Harris, 800-555-5669, charlesharris@bogusemail.com, 969 High St Atlantis VA 34075"</span>,
+    <span class="str">"Eric Williams, 560.555.5153, ericw@bogusemail.com, 806 1st St Faketown AK 86847"</span>,
+    <span class="str">"Jennifer Martin-White, 714-555-7405, jenniferwhite@bogusemail.com, 212 Cedar St Sunnydale CT 74983"</span>,
+]})</code></pre>
+  <div class="callout c-green"><span class="callout-icon">🛠</span><div class="callout-body"><b>Your regex workbench: regex101.com</b>
+    <p>Paste a sample record, type a pattern, and it highlights matches live and explains every token. Switch the <strong>flavor to Python</strong> (top-left) first. Build and debug patterns there, then drop them into code. Or use the live tester below.</p></div></div>
+  <div class="demo">
+    <div class="demo-hd">Live Pattern Tester</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Runs on the four contact records. Try the presets, then write your own.</p>
+    <div class="btn-row">
+      <input type="text" id="rxIn" value="\d{3}[.-]\d{3}[.-]\d{4}" style="flex:1;min-width:220px" oninput="rxTest()">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-c btn-sm" onclick="rxSet('\\d{3}[.-]\\d{3}[.-]\\d{4}')">phone</button>
+      <button class="btn btn-a btn-sm" onclick="rxSet('[\\w.]+@[\\w.]+')">email</button>
+      <button class="btn btn-b btn-sm" onclick="rxSet('\\b\\d{5}\\b')">5-digit code</button>
+      <button class="btn btn-g btn-sm" onclick="rxSet('[A-Z][a-z]*\\s[A-Z][a-z]*')">loose name ⚠</button>
+      <button class="btn btn-p btn-sm" onclick="rxSet('^[A-Z][a-z]+\\s[A-Z][a-z]+(?:-[A-Z][a-z]+)?')">anchored name</button>
+      <button class="btn btn-c btn-sm" onclick="rxSet('\\d{3}.\\d{3}.\\d{4}')">bare dot</button>
+    </div>
+    <div class="demo-out" id="rxOut" style="white-space:pre-wrap"></div>
+  </div>
+</div>
+
+<div class="section" id="s2">
+  <div class="sec-header"><span class="sec-num">02</span><div><div class="sec-title">Special Characters &amp; <span class="hl">Character Classes</span></div></div></div>
+  <p class="sec-quote">"Most characters match themselves. A handful of special ones match a whole category of text at once."</p>
+<pre><code>re.<span class="fn">findall</span>(<span class="str">r"c.t"</span>,  <span class="str">"cat cot c@t cut"</span>)    <span class="cmt"># . = any single character</span>
+re.<span class="fn">findall</span>(<span class="str">r"3.5"</span>,  <span class="str">"3.5 and 325"</span>)        <span class="cmt"># careful: . matches the 2 too</span>
+re.<span class="fn">findall</span>(<span class="str">r"3\.5"</span>, <span class="str">"3.5 and 325"</span>)        <span class="cmt"># \. = a real dot</span></code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>['cat', 'cot', 'c@t', 'cut']
+['3.5', '325']
+['3.5']</div>
+  <div class="grid2">
+    <table class="tbl" style="margin:0">
+      <thead><tr><th>Token</th><th>Matches</th></tr></thead>
+      <tbody>
+        <tr><td><code>\d</code> / <code>\D</code></td><td>a digit / NOT a digit</td></tr>
+        <tr><td><code>\w</code> / <code>\W</code></td><td>letter, digit, _ / NOT one</td></tr>
+        <tr><td><code>\s</code> / <code>\S</code></td><td>whitespace / NOT whitespace</td></tr>
+        <tr><td><code>.</code></td><td>any character except newline</td></tr>
+      </tbody>
+    </table>
+    <table class="tbl" style="margin:0">
+      <thead><tr><th>Set</th><th>Matches</th></tr></thead>
+      <tbody>
+        <tr><td><code>[aeiou]</code></td><td>any one vowel</td></tr>
+        <tr><td><code>[A-Za-z]</code></td><td>any letter</td></tr>
+        <tr><td><code>[.-]</code></td><td>a literal dot OR dash</td></tr>
+        <tr><td><code>[^0-9]</code></td><td>anything that's NOT a digit</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Capital negates lowercase. These pairs cover almost every extraction you'll write.</p>
+  <div class="callout c-red"><span class="callout-icon">🔦</span><div class="callout-body"><b>Watch out: special characters go quiet inside [ ]</b>
+    <p>Inside a set, the dot is just a dot, and a dash at the start or end is just a dash. So <code>[.-]</code> means "a dot or a dash", which matches both <code>615-555-7164</code> and <code>560.555.5153</code>. Outside <code>[]</code> the dot is a wildcard; inside, it's literal.</p></div></div>
+  <h3>Anchors: matching a position, not a character</h3>
+  <p><code>^</code> = start of string, <code>$</code> = end, <code>\b</code> = word boundary (edge between a word character and a non-word one). Anchors are what make validation work. (<code>{n}</code> means "exactly n times", covered properly in the next section.)</p>
+<pre><code>re.<span class="fn">findall</span>(<span class="str">r"\b\d{5}\b"</span>, <span class="str">"code 55924 and id 1234567"</span>)   <span class="cmt"># whole 5-digit word only</span>
+<span class="fn">bool</span>(re.<span class="fn">search</span>(<span class="str">r"^\d{6}$"</span>, <span class="str">"560001"</span>))                    <span class="cmt"># exactly 6 digits</span>
+<span class="fn">bool</span>(re.<span class="fn">search</span>(<span class="str">r"^\d{6}$"</span>, <span class="str">"560001x"</span>))</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>['55924']
+True
+False</div>
+  <div class="callout c-amber"><span class="callout-icon">⚠️</span><div class="callout-body"><b>Edge case: $ allows one trailing newline</b>
+    <p><code>re.search(r"^\d{6}$", "560001\n")</code> is <code>True</code>, but <code>re.fullmatch(r"\d{6}", "560001\n")</code> is <code>False</code>. Data read from files often carries <code>\n</code>, so use <code>fullmatch</code> for strict validation.</p></div></div>
+</div>
+
+<div class="section" id="s3">
+  <div class="sec-header"><span class="sec-num">03</span><div><div class="sec-title">Quantifiers &amp; <span class="hl">Groups</span></div></div></div>
+  <p class="sec-quote">"A quantifier sits after a token and says how many times it may repeat."</p>
+  <table class="tbl">
+    <thead><tr><th>Quantifier</th><th>Meaning</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>*</code></td><td>0 or more</td><td><code>ab*</code> matches a, ab, abb</td></tr>
+      <tr><td><code>+</code></td><td>1 or more</td><td><code>\d+</code> needs at least one digit</td></tr>
+      <tr><td><code>?</code></td><td>0 or 1 (optional)</td><td><code>Mrs?</code> matches Mr and Mrs</td></tr>
+      <tr><td><code>{n}</code> / <code>{n,m}</code></td><td>exactly n / between n and m</td><td><code>\d{3}</code>, <code>\w{2,3}</code></td></tr>
+    </tbody>
+  </table>
+<pre><code>re.<span class="fn">findall</span>(<span class="str">r"\d{3}[.-]\d{3}[.-]\d{4}"</span>, <span class="str">"call 615-555-7164 or 560.555.5153"</span>)</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>['615-555-7164', '560.555.5153']</div>
+  <p>Read it aloud: three digits, a dot or dash, three digits, a dot or dash, four digits. Different separators, same shape.</p>
+  <div class="callout c-red"><span class="callout-icon">🔦</span><div class="callout-body"><b>Watch out: greedy by default</b>
+    <p>On <code>"&lt;a&gt; &lt;b&gt;"</code>, <code>&lt;.*&gt;</code> matches the whole thing <code>&lt;a&gt; &lt;b&gt;</code>, because <code>.*</code> swallows as much as it can. Add <code>?</code> to make it lazy: <code>&lt;.*?&gt;</code> gives <code>['&lt;a&gt;', '&lt;b&gt;']</code>. When a match is too long, suspect a greedy quantifier.<br>
+    Note the two jobs of <code>?</code>: after a token it means <strong>optional</strong>; after a quantifier (<code>*?</code>, <code>+?</code>) it means <strong>lazy</strong>.</p></div></div>
+  <h3>Groups ( ) and alternation |</h3>
+  <p>Parentheses bundle part of a pattern (so a quantifier applies to all of it) and <strong>capture</strong> it. A pipe inside means OR.</p>
+<pre><code>re.<span class="fn">findall</span>(<span class="str">r"\b(Mr|Ms|Mrs)\.?\s[A-Z][a-z]+"</span>,   <span class="str">"Mr. Varma, Ms Nandini, Mrs. Singh"</span>)
+re.<span class="fn">findall</span>(<span class="str">r"\b(?:Mr|Ms|Mrs)\.?\s[A-Z][a-z]+"</span>, <span class="str">"Mr. Varma, Ms Nandini, Mrs. Singh"</span>)</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>['Mr', 'Ms', 'Mrs']
+['Mr. Varma', 'Ms Nandini', 'Mrs. Singh']</div>
+  <div class="callout c-cyan"><span class="callout-icon">💡</span><div class="callout-body"><b>findall returns the group, not the full match</b>
+    <p>When a pattern has a capturing group, <code>findall</code> returns only what's inside it. Use <code>(?:...)</code>, a non-capturing group, when you need the bundling but want the whole match back.</p></div></div>
+  <h3>The precision lesson: a name pattern that grabs too much</h3>
+<pre><code>line = <span class="str">"Dave Martin, 615-555-7164, davemartin@bogusemail.com, 173 Main St Springfield RI 55924"</span>
+
+bad  = <span class="str">r"[A-Z][a-z]*\s[A-Z][a-z]*"</span>
+good = <span class="str">r"^[A-Z][a-z]+\s[A-Z][a-z]+(?:-[A-Z][a-z]+)?"</span>    <span class="cmt"># anchored at the start</span>
+
+<span class="fn">print</span>(re.<span class="fn">findall</span>(bad, line))
+<span class="fn">print</span>(re.<span class="fn">findall</span>(good, line))
+<span class="fn">print</span>(re.<span class="fn">findall</span>(good, <span class="str">"Jennifer Martin-White, 714-555-7405"</span>))</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>['Dave Martin', 'Main St', 'Springfield R']
+['Dave Martin']
+['Jennifer Martin-White']</div>
+  <p>The loose pattern silently matches "Main St" and even "Springfield R". No error, just wrong data. The name always comes first in the record, so anchoring with <code>^</code> fixes it, and the optional <code>(?:-[A-Z][a-z]+)?</code> keeps hyphenated names whole.</p>
+  <div class="callout c-purple"><span class="callout-icon">🎯</span><div class="callout-body"><b>Interview: "* vs +? Greedy vs lazy?"</b>
+    <p>"* is zero-or-more, + is one-or-more, so \d* matches an empty string but \d+ needs a digit. Greedy (.*) takes the longest match; lazy (.*?) the shortest."</p></div></div>
+</div>
+
+<div class="section" id="s4">
+  <div class="sec-header"><span class="sec-num">04</span><div><div class="sec-title">The <span class="hl">re</span> Module</div></div></div>
+  <p class="sec-quote">"As an analyst you need four functions: search, findall, sub, split."</p>
+<pre><code>text = <span class="str">"Dave Martin, 615-555-7164, davemartin@bogusemail.com"</span>
+
+m = re.<span class="fn">search</span>(<span class="str">r"\d{3}-\d{3}-\d{4}"</span>, text)      <span class="cmt"># first match, anywhere</span>
+<span class="fn">print</span>(m.<span class="fn">group</span>(), m.<span class="fn">start</span>(), m.<span class="fn">end</span>())
+
+<span class="fn">print</span>(re.<span class="fn">sub</span>(<span class="str">r"\D"</span>, <span class="str">""</span>, <span class="str">"615-555-7164"</span>))                      <span class="cmt"># strip non-digits</span>
+<span class="fn">print</span>(re.<span class="fn">sub</span>(<span class="str">r"\s+"</span>, <span class="str">" "</span>, <span class="str">"too    many   spaces"</span>))            <span class="cmt"># collapse spaces</span>
+<span class="fn">print</span>(re.<span class="fn">sub</span>(<span class="str">r"\d{3}-\d{3}-(\d{4})"</span>, <span class="str">r"###-###-\1"</span>, <span class="str">"615-555-7164"</span>))   <span class="cmt"># mask</span>
+
+<span class="fn">print</span>(re.<span class="fn">split</span>(<span class="str">r"[,;]\s*"</span>, <span class="str">"Dave, 615-555-7164;  davemartin@bogusemail.com"</span>))</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>615-555-7164 13 25
+6155557164
+too many spaces
+###-###-7164
+['Dave', '615-555-7164', 'davemartin@bogusemail.com']</div>
+  <table class="tbl">
+    <thead><tr><th>Function</th><th>Returns</th><th>Use it to</th></tr></thead>
+    <tbody>
+      <tr><td><code>re.search</code></td><td>First Match object, or <code>None</code></td><td>Check / grab one value (guard with <code>if m:</code>)</td></tr>
+      <tr><td><code>re.findall</code></td><td>List of every match (strings)</td><td>Pull all phones out of a blob</td></tr>
+      <tr><td><code>re.sub</code></td><td>New string with replacements</td><td>Clean, standardise, mask (<code>\1</code> puts a group back)</td></tr>
+      <tr><td><code>re.split</code></td><td>List of pieces</td><td>Split on inconsistent delimiters</td></tr>
+    </tbody>
+  </table>
+<pre><code>re.<span class="fn">findall</span>(<span class="str">r"st\b"</span>, <span class="str">"Main St and MAIN ST"</span>)
+re.<span class="fn">findall</span>(<span class="str">r"st\b"</span>, <span class="str">"Main St and MAIN ST"</span>, re.IGNORECASE)</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>[]
+['St', 'ST']</div>
+  <div class="callout c-red"><span class="callout-icon">🔦</span><div class="callout-body"><b>Watch out: match vs search</b>
+    <p><code>re.match</code> only looks at the <strong>start</strong> of the string, so <code>re.match(r"\d{3}", "Dave 615...")</code> is <code>None</code>. Use <code>search</code> unless you want an anchored match. Also good to know: <code>re.finditer</code> (match objects with positions) and <code>re.VERBOSE</code> (long patterns with comments).</p></div></div>
+  <div class="callout c-cyan"><span class="callout-icon">❓</span><div class="callout-body"><b>FAQ: why the r before every pattern?</b>
+    <p><code>r"..."</code> is a raw string: Python leaves backslashes alone. Without it, <code>"\b"</code> becomes a backspace character, so <code>re.findall("\b\d{5}\b", "code 55924")</code> silently returns <code>[]</code>. Always prefix patterns with <code>r</code>.</p></div></div>
+  <div class="callout c-blue"><span class="callout-icon">🤖</span><div class="callout-body"><b>Try it with Gemini</b>
+    <p>Paste a colleague's pattern and ask: <em>"Explain this regex token by token, and give one string it matches and one it doesn't."</em> AI is excellent at decoding regex, but confirm on regex101 or with a quick <code>findall</code>.</p></div></div>
+</div>
+
+<div class="section" id="s5">
+  <div class="sec-header"><span class="sec-num">05</span><div><div class="sec-title">pandas <span class="hl">.str</span> with Regex</div></div></div>
+  <p class="sec-quote">"The same .str methods from the Pandas module, handed a regex, go from 'find a word' to 'extract structured fields across a whole column'."</p>
+<pre><code><span class="cmt"># FILTER: rows that contain a phone number (a shape, not a fixed word)</span>
+contacts[contacts[<span class="str">"raw"</span>].<span class="fn">str</span>.<span class="fn">contains</span>(<span class="str">r"\d{3}[.-]\d{3}[.-]\d{4}"</span>)]
+
+<span class="cmt"># EXTRACT: the capturing group becomes a column</span>
+contacts[<span class="str">"phone"</span>]   = contacts[<span class="str">"raw"</span>].<span class="fn">str</span>.<span class="fn">extract</span>(<span class="str">r"(\d{3}[.-]\d{3}[.-]\d{4})"</span>)
+contacts[<span class="str">"pincode"</span>] = contacts[<span class="str">"raw"</span>].<span class="fn">str</span>.<span class="fn">extract</span>(<span class="str">r"\b(\d{5})\b"</span>)
+
+<span class="cmt"># CLEAN: digits only</span>
+contacts[<span class="str">"phone_clean"</span>] = contacts[<span class="str">"phone"</span>].<span class="fn">str</span>.<span class="fn">replace</span>(<span class="str">r"\D"</span>, <span class="str">""</span>, regex=<span class="kw">True</span>)
+
+<span class="cmt"># MASK: keep the first letter of the email</span>
+contacts[<span class="str">"email"</span>] = contacts[<span class="str">"raw"</span>].<span class="fn">str</span>.<span class="fn">extract</span>(<span class="str">r"([\w.]+@[\w.]+)"</span>)
+contacts[<span class="str">"email_masked"</span>] = contacts[<span class="str">"email"</span>].<span class="fn">str</span>.<span class="fn">replace</span>(<span class="str">r"^(\w)[\w.]*(@.*)$"</span>, <span class="str">r"\1####\2"</span>, regex=<span class="kw">True</span>)
+
+<span class="cmt"># VALIDATE: is every pincode exactly 5 digits?</span>
+contacts[<span class="str">"pincode"</span>].<span class="fn">str</span>.<span class="fn">fullmatch</span>(<span class="str">r"\d{5}"</span>)
+
+<span class="fn">print</span>(contacts[[<span class="str">"phone"</span>, <span class="str">"pincode"</span>, <span class="str">"phone_clean"</span>, <span class="str">"email_masked"</span>]])</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>          phone pincode phone_clean          email_masked
+0  615-555-7164   55924  6155557164  d####@bogusemail.com
+1  800-555-5669   34075  8005555669  c####@bogusemail.com
+2  560.555.5153   86847  5605555153  e####@bogusemail.com
+3  714-555-7405   74983  7145557405  j####@bogusemail.com</div>
+  <table class="tbl">
+    <thead><tr><th>Method</th><th>Returns per row</th><th>Job</th></tr></thead>
+    <tbody>
+      <tr><td><code>.str.contains(p)</code></td><td>True / False</td><td>Filter</td></tr>
+      <tr><td><code>.str.extract(p)</code></td><td>The captured group (NaN if no match)</td><td>Extract</td></tr>
+      <tr><td><code>.str.findall(p)</code></td><td>A list of all matches</td><td>Extract many</td></tr>
+      <tr><td><code>.str.replace(p, r, regex=True)</code></td><td>Cleaned string</td><td>Clean / mask</td></tr>
+      <tr><td><code>.str.fullmatch(p)</code></td><td>True / False (whole value)</td><td>Validate</td></tr>
+    </tbody>
+  </table>
+  <div class="callout c-green"><span class="callout-icon">✅</span><div class="callout-body"><b>NaN isn't a bug, it's a flag</b>
+    <p>A phone written <code>(415) 555 0199</code> doesn't fit <code>\d{3}[.-]\d{3}[.-]\d{4}</code>, so <code>str.extract</code> gives NaN for that row. <code>df[df["phone"].isna()]</code> instantly shows you which records need a looser pattern or a manual look.</p></div></div>
+  <div class="callout c-amber"><span class="callout-icon">📈</span><div class="callout-body"><b>Regex vs plain str.split</b>
+    <p>If a fixed delimiter cleanly separates fields, <code>str.split</code> is simpler. Reach for regex when the shape varies: inconsistent separators, optional pieces, fields buried in free text, or validation.</p></div></div>
+</div>
+
+<div class="section" id="s6">
+  <div class="sec-header"><span class="sec-num">06</span><div><div class="sec-title">Named Groups &amp; <span class="hl">Structured Extraction</span></div></div></div>
+  <p class="sec-quote">"One pattern, one line: a messy text column becomes a clean, labelled table."</p>
+  <p>A plain group <code>(\d{5})</code> captures by position. A <strong>named group</strong> <code>(?P&lt;pincode&gt;\d{5})</code> captures with a label, and <code>str.extract</code> turns the labels into column names.</p>
+<pre><code>pattern = (
+    <span class="str">r"(?P&lt;name&gt;[A-Z][a-z]+ [A-Z][a-z]+(?:-[A-Z][a-z]+)?), "</span>
+    <span class="str">r"(?P&lt;phone&gt;\d{3}[.-]\d{3}[.-]\d{4}), "</span>
+    <span class="str">r"(?P&lt;email&gt;[\w.]+@[\w.]+), "</span>
+    <span class="str">r".*?\b(?P&lt;pincode&gt;\d{5})$"</span>
+)
+
+clean = contacts[<span class="str">"raw"</span>].<span class="fn">str</span>.<span class="fn">extract</span>(pattern)
+<span class="fn">print</span>(clean)</code></pre>
+<div class="out"><div class="out-lbl">OUTPUT</div>                    name         phone                         email pincode
+0            Dave Martin  615-555-7164     davemartin@bogusemail.com   55924
+1         Charles Harris  800-555-5669  charlesharris@bogusemail.com   34075
+2          Eric Williams  560.555.5153          ericw@bogusemail.com   86847
+3  Jennifer Martin-White  714-555-7405  jenniferwhite@bogusemail.com   74983</div>
+  <div class="diagram">
+    <svg viewBox="0 0 540 120" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto" font-family="monospace">
+      <text x="270" y="16" fill="#9b3d14" font-size="10" font-weight="700" text-anchor="middle" font-family="sans-serif" letter-spacing="1">ONE ROW, FOUR NAMED GROUPS</text>
+      <rect x="10" y="28" width="92" height="22" rx="4" fill="rgba(155,61,20,.12)" stroke="#9b3d14"/><text x="56" y="43" font-size="10" text-anchor="middle" fill="#9b3d14">Dave Martin</text>
+      <text x="106" y="43" font-size="10" fill="#7a5a46">,</text>
+      <rect x="114" y="28" width="96" height="22" rx="4" fill="rgba(29,78,216,.1)" stroke="#1d4ed8"/><text x="162" y="43" font-size="10" text-anchor="middle" fill="#1d4ed8">615-555-7164</text>
+      <text x="214" y="43" font-size="10" fill="#7a5a46">,</text>
+      <rect x="222" y="28" width="178" height="22" rx="4" fill="rgba(21,128,61,.1)" stroke="#15803d"/><text x="311" y="43" font-size="10" text-anchor="middle" fill="#15803d">davemartin@bogusemail.com</text>
+      <text x="404" y="43" font-size="10" fill="#7a5a46">, … RI</text>
+      <rect x="470" y="28" width="56" height="22" rx="4" fill="rgba(124,58,237,.1)" stroke="#7c3aed"/><text x="498" y="43" font-size="10" text-anchor="middle" fill="#7c3aed">55924</text>
+      <g font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle">
+        <text x="56" y="76" fill="#9b3d14">name</text><text x="162" y="76" fill="#1d4ed8">phone</text>
+        <text x="311" y="76" fill="#15803d">email</text><text x="498" y="76" fill="#7c3aed">pincode</text>
+      </g>
+      <text x="270" y="104" fill="#7a5a46" font-size="10" text-anchor="middle" font-family="sans-serif">each (?P&lt;label&gt;…) becomes a DataFrame column</text>
+    </svg>
+    <figcaption>The <code>.*?\b</code> lazily skips the street address to reach the 5-digit code at the end.</figcaption>
+  </div>
+  <div class="callout c-red"><span class="callout-icon">🔦</span><div class="callout-body"><b>One pattern for the whole row means all-or-nothing</b>
+    <p>If <em>any</em> part fails, say the phone is <code>(415) 555 0199</code>, the whole row comes back NaN, not just the phone column. For messy data, extract each field with its own pattern (Section 5); use one combined pattern when the format is consistent.</p></div></div>
+  <h3>Now decode the hook pattern</h3>
+  <table class="tbl">
+    <thead><tr><th>Piece</th><th>Reads as</th></tr></thead>
+    <tbody>
+      <tr><td><code>^\w+</code></td><td>start, then one or more word characters</td></tr>
+      <tr><td><code>([.-]?\w+)*</code></td><td>optionally a dot/dash followed by more word characters, any number of times</td></tr>
+      <tr><td><code>@</code></td><td>a literal @</td></tr>
+      <tr><td><code>\w+([.-]?\w+)*</code></td><td>the domain, same shape (scaler-academy)</td></tr>
+      <tr><td><code>(\.\w{2,3})+$</code></td><td>one or more ".xx" or ".xxx" parts (.co.in), then end</td></tr>
+    </tbody>
+  </table>
+  <p>It's a <strong>rough</strong> check, not full validation: it rejects real addresses like <code>a@b.info</code> or <code>a+b@x.com</code>. A simpler first-pass check is <code>^\S+@\S+\.\w+$</code>.</p>
+  <div class="callout c-purple"><span class="callout-icon">🎯</span><div class="callout-body"><b>Interview: "How would you split a free-text column into structured fields?"</b>
+    <p>"Write one regex with named capturing groups, (?P&lt;field&gt;...) for each piece, and pass it to Series.str.extract. It returns a DataFrame with one column per group, vectorised, NaN where a row doesn't match."</p></div></div>
+</div>
+
+<div class="section" id="quiz">
+  <div class="sec-header">
+    <span class="sec-num">07</span>
+    <div><div class="sec-title">Check Your <span class="hl">Understanding</span></div></div>
+  </div>
+  <p style="font-size:13.5px;color:var(--muted)">Click an option. You get feedback on every choice, right or wrong, so try the wrong ones too.</p>
+  <div class="q-card">
+    <div class="q-text">1. You need to match phones written either <code>615-555-7164</code> or <code>560.555.5153</code>, and nothing else. Which pattern?</div>
+    <div class="q-opt" onclick="pick(this,'q1','A')"><input type="radio" name="q1"> <span>A. <code>\d{3}.\d{3}.\d{4}</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q1','B')"><input type="radio" name="q1"> <span>B. <code>\d{3}\.\d{3}\.\d{4}</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q1','C')"><input type="radio" name="q1"> <span>C. <code>\d{3}(.)\d{3}(.)\d{4}</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q1','D')"><input type="radio" name="q1"> <span>D. <code>\d{3}[.-]\d{3}[.-]\d{4}</code></span></div>
+    <div class="q-fb" id="q1-fb"></div>
+  </div>
+  <div class="q-card">
+    <div class="q-text">2. Which call returns <code>None</code>?</div>
+    <div class="q-opt" onclick="pick(this,'q2','A')"><input type="radio" name="q2"> <span>A. <code>re.match("ab*", "a")</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q2','B')"><input type="radio" name="q2"> <span>B. <code>re.match("ab*", "abb")</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q2','C')"><input type="radio" name="q2"> <span>C. <code>re.match("ab*", "ba")</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q2','D')"><input type="radio" name="q2"> <span>D. <code>re.search("ab*", "ba")</code></span></div>
+    <div class="q-fb" id="q2-fb"></div>
+  </div>
+  <div class="q-card">
+    <div class="q-text">3. On the text <code>"&lt;a&gt; &lt;b&gt;"</code>, what does <code>re.findall(r"&lt;.*&gt;", text)</code> return?</div>
+    <div class="q-opt" onclick="pick(this,'q3','A')"><input type="radio" name="q3"> <span>A. <code>['&lt;a&gt;', '&lt;b&gt;']</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q3','B')"><input type="radio" name="q3"> <span>B. <code>['&lt;a&gt; &lt;b&gt;']</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q3','C')"><input type="radio" name="q3"> <span>C. <code>['a', 'b']</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q3','D')"><input type="radio" name="q3"> <span>D. <code>[]</code></span></div>
+    <div class="q-fb" id="q3-fb"></div>
+  </div>
+  <div class="q-card">
+    <div class="q-text">4. <code>contacts["raw"].str.extract(r"\b(\d{5})\b")</code> returns what?</div>
+    <div class="q-opt" onclick="pick(this,'q4','A')"><input type="radio" name="q4"> <span>A. A list of all 5-digit codes per row</span></div>
+    <div class="q-opt" onclick="pick(this,'q4','B')"><input type="radio" name="q4"> <span>B. True/False per row</span></div>
+    <div class="q-opt" onclick="pick(this,'q4','C')"><input type="radio" name="q4"> <span>C. A one-column DataFrame with the captured code per row, NaN where there's no match</span></div>
+    <div class="q-opt" onclick="pick(this,'q4','D')"><input type="radio" name="q4"> <span>D. The whole matched string including surrounding text</span></div>
+    <div class="q-fb" id="q4-fb"></div>
+  </div>
+  <div class="q-card">
+    <div class="q-text">5. You must share a contacts file with a vendor but hide all but the last 4 digits of each phone. Which line does it?</div>
+    <div class="q-opt" onclick="pick(this,'q5','A')"><input type="radio" name="q5"> <span>A. <code>df["phone"].str.extract(r"(\d{4})$")</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q5','B')"><input type="radio" name="q5"> <span>B. <code>df["phone"].str.replace(r"\d{3}[.-]\d{3}[.-](\d{4})", r"###-###-\1", regex=True)</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q5','C')"><input type="radio" name="q5"> <span>C. <code>df["phone"].str.contains(r"\d{4}")</code></span></div>
+    <div class="q-opt" onclick="pick(this,'q5','D')"><input type="radio" name="q5"> <span>D. <code>re.sub(r"\d", "#", df["phone"])</code></span></div>
+    <div class="q-fb" id="q5-fb"></div>
+  </div>
+</div>
+
+<div class="section" id="toolkit">
+  <div class="sec-header">
+    <span class="sec-num">★</span>
+    <div><div class="sec-title">Running <span class="hl">Toolkit</span></div></div>
+  </div>
+  <div class="s-row"><span class="s-q">Digit / word / space (and NOT)</span><span class="s-code">\d \w \s   ·   \D \W \S</span></div>
+  <div class="s-row"><span class="s-q">Your own set / negated set</span><span class="s-code">[A-Za-z]  [.-]  [^0-9]</span></div>
+  <div class="s-row"><span class="s-q">Literal special char</span><span class="s-code">\.  \(  \$</span></div>
+  <div class="s-row"><span class="s-q">Anchors</span><span class="s-code">^ start   $ end   \b word boundary</span></div>
+  <div class="s-row"><span class="s-q">Quantifiers</span><span class="s-code">* 0+   + 1+   ? optional   {n}   {n,m}</span></div>
+  <div class="s-row"><span class="s-q">Lazy instead of greedy</span><span class="s-code">.*?   .+?</span></div>
+  <div class="s-row"><span class="s-q">Group / OR / non-capturing</span><span class="s-code">(\d{4})   (Mr|Ms|Mrs)   (?:...)</span></div>
+  <div class="s-row"><span class="s-q">Named group</span><span class="s-code">(?P&lt;pincode&gt;\d{5})</span></div>
+  <div class="s-row"><span class="s-q">First match / all matches</span><span class="s-code">re.search(p, s).group()   ·   re.findall(p, s)</span></div>
+  <div class="s-row"><span class="s-q">Replace / mask</span><span class="s-code">re.sub(r"\d{3}-\d{3}-(\d{4})", r"###-###-\1", s)</span></div>
+  <div class="s-row"><span class="s-q">Split on a pattern</span><span class="s-code">re.split(r"[,;]\s*", s)</span></div>
+  <div class="s-row"><span class="s-q">Strict validation</span><span class="s-code">re.fullmatch(r"\d{6}", s)   ·   s.str.fullmatch(r"\d{5}")</span></div>
+  <div class="s-row"><span class="s-q">Filter rows by shape</span><span class="s-code">df[df["raw"].str.contains(r"@\w+\.com")]</span></div>
+  <div class="s-row"><span class="s-q">Extract fields into columns</span><span class="s-code">df["raw"].str.extract(pattern_with_named_groups)</span></div>
+  <div class="s-row"><span class="s-q">Clean a column</span><span class="s-code">df["phone"].str.replace(r"\D", "", regex=True)</span></div>
+  <div class="s-row"><span class="s-q">Always use raw strings</span><span class="s-code">r"\b\d{5}\b"   not   "\b\d{5}\b"</span></div>
+</div>
+
+<script>
+
+window.addEventListener('scroll', () => {
+  const p = document.getElementById('progressBar');
+  const h = document.documentElement;
+  p.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
+});
+function show(outId, text) { document.getElementById(outId).textContent = text; }
+function pick(el, qid, choice) {
+  const siblings = el.parentNode.querySelectorAll('.q-opt');
+  siblings.forEach(s => { s.classList.remove('correct','wrong'); s.querySelector('input').checked = false; });
+  el.querySelector('input').checked = true;
+  const isCorrect = choice === answers[qid];
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  const fb = document.getElementById(qid + '-fb');
+  fb.textContent = feedback[qid][choice];
+  fb.className = 'q-fb show ' + (isCorrect ? 'ok' : 'err');
+}
+
+
+const rows = [
+ "Dave Martin, 615-555-7164, davemartin@bogusemail.com, 173 Main St Springfield RI 55924",
+ "Charles Harris, 800-555-5669, charlesharris@bogusemail.com, 969 High St Atlantis VA 34075",
+ "Eric Williams, 560.555.5153, ericw@bogusemail.com, 806 1st St Faketown AK 86847",
+ "Jennifer Martin-White, 714-555-7405, jenniferwhite@bogusemail.com, 212 Cedar St Sunnydale CT 74983"];
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function rxSet(p) { document.getElementById('rxIn').value = p; rxTest(); }
+function rxTest() {
+  const out = document.getElementById('rxOut');
+  let src = document.getElementById('rxIn').value.replace(/\(\?P</g, '(?<');
+  let re;
+  try { re = new RegExp(src, 'g'); } catch (e) { out.innerHTML = '⚠ Invalid pattern: ' + esc(e.message); return; }
+  if (src === '') { out.textContent = 'Type a pattern.'; return; }
+  let html = '', total = 0;
+  rows.forEach((r, i) => {
+    let last = 0, line = '', found = [];
+    for (const m of r.matchAll(re)) {
+      if (m[0] === '') break;
+      line += esc(r.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>';
+      last = m.index + m[0].length; found.push(m[0]);
+    }
+    line += esc(r.slice(last));
+    total += found.length;
+    html += `<b>${i}</b>  ${line}\n    findall -> ${found.length ? esc(JSON.stringify(found).replace(/"/g, "'")) : '[]'}\n`;
+  });
+  out.innerHTML = html + `\n${total} match(es) across ${rows.length} rows`;
+}
+rxTest();
+
+const answers = {"q1": "D", "q2": "C", "q3": "B", "q4": "C", "q5": "B"};
+const feedback = {"q1": {"A": "✗ A bare dot matches ANY character, so 615x555y7164 matches too.", "B": "✗ That only matches dots, so the dashed numbers are missed.", "C": "✗ The groups capture, but the dot inside them is still a wildcard.", "D": "✅ Correct. [.-] means exactly one literal dot or dash. Inside a set, the dot loses its wildcard power."}, "q2": {"A": "✗ ab* is a followed by zero or more b. \"a\" matches with zero b.", "B": "✗ a then two b's: a match.", "C": "✅ Correct. match() only looks at the start of the string, and \"ba\" starts with b.", "D": "✗ search() scans the whole string and finds the \"a\" at position 1."}, "q3": {"A": "✗ That's the lazy version, <.*?>. Plain .* is greedy.", "B": "✅ Correct. .* is greedy: it runs to the LAST > it can find, swallowing both tags in one match.", "C": "✗ There's no capturing group, so findall returns the full match, brackets included.", "D": "✗ The pattern does match. The question is how much it grabs."}, "q4": {"A": "✗ That's .str.findall.", "B": "✗ That's .str.contains (or .str.fullmatch for validation).", "C": "✅ Correct. extract returns the captured group as a column. NaN rows flag records with a different format.", "D": "✗ Only the part inside the parentheses is returned."}, "q5": {"A": "✗ That pulls out the last 4 digits but drops the rest of the format. It's extraction, not masking.", "B": "✅ Correct. The group captures the last 4 digits and \\1 puts them back. That's MASK in one vectorised line.", "C": "✗ contains only returns True/False. Nothing is hidden.", "D": "✗ re.sub works on one string, not a Series, and it would hide every digit anyway."}};
+
+</script>
+</body>
+</html>
